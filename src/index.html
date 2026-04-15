@@ -1,0 +1,1071 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>日本病院ベッド戦争 2025年問題</title>
+<style>
+* { margin: 0; padding: 0; box-sizing: border-box; }
+
+body {
+  background: #000;
+  width: 100vw; height: 100vh;
+  overflow: hidden;
+  font-family: 'Arial Black', 'Helvetica Neue', sans-serif;
+  display: flex; align-items: center; justify-content: center;
+}
+
+#app {
+  width: 390px; height: 844px;
+  position: relative;
+  background: #030008;
+  overflow: hidden;
+  box-shadow: 0 0 80px rgba(255,0,60,0.2), 0 0 160px rgba(0,0,0,0.9);
+}
+
+/* Scanlines overlay */
+#app::before {
+  content: '';
+  position: absolute; inset: 0; z-index: 50; pointer-events: none;
+  background: repeating-linear-gradient(
+    180deg,
+    rgba(255,255,255,0.012) 0px, rgba(255,255,255,0.012) 1px,
+    transparent 1px, transparent 4px
+  );
+}
+
+/* Grid overlay */
+#app::after {
+  content: '';
+  position: absolute; inset: 0; z-index: 1; pointer-events: none;
+  background:
+    linear-gradient(rgba(255,0,60,0.04) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(255,0,60,0.04) 1px, transparent 1px);
+  background-size: 26px 26px;
+}
+
+/* ── TOP HUD ── */
+#hud-top {
+  position: absolute; top: 0; left: 0; right: 0;
+  height: 72px;
+  background: linear-gradient(180deg, rgba(10,0,20,0.98) 0%, rgba(10,0,20,0.7) 100%);
+  border-bottom: 1px solid rgba(255,0,60,0.3);
+  z-index: 30;
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 0 14px;
+}
+
+#title-block {
+  display: flex; flex-direction: column; gap: 1px;
+}
+#main-title {
+  font-size: 15px; font-weight: 900; color: #ff2244;
+  letter-spacing: 1px;
+  filter: drop-shadow(0 0 8px rgba(255,34,68,0.8));
+}
+#sub-title {
+  font-size: 9px; color: #660022; letter-spacing: 3px;
+}
+
+#year-block {
+  display: flex; flex-direction: column; align-items: center;
+}
+#year-label { font-size: 9px; color: #660022; letter-spacing: 3px; }
+#year-display {
+  font-size: 38px; font-weight: 900; color: #ff2244;
+  letter-spacing: -2px; line-height: 1;
+  font-variant-numeric: tabular-nums;
+  filter: drop-shadow(0 0 12px rgba(255,34,68,0.9));
+}
+
+#alarm-block {
+  display: flex; flex-direction: column; align-items: flex-end; gap: 3px;
+}
+#alarm-dot {
+  width: 10px; height: 10px; border-radius: 50%;
+  background: #ff2244;
+  filter: drop-shadow(0 0 6px #ff2244);
+  animation: alarmBlink 0.8s ease-in-out infinite;
+}
+@keyframes alarmBlink {
+  0%, 100% { opacity: 1; transform: scale(1); }
+  50% { opacity: 0.3; transform: scale(0.8); }
+}
+#alarm-text {
+  font-size: 9px; color: #ff4466; letter-spacing: 2px;
+}
+
+/* ── MAP AREA ── */
+#map-area {
+  position: absolute;
+  top: 72px; left: 0; right: 0;
+  height: 330px;
+  z-index: 10;
+}
+
+#map-svg {
+  position: absolute; top: 0; left: 0;
+  width: 390px; height: 330px;
+}
+
+#particle-canvas {
+  position: absolute; top: 0; left: 0;
+  width: 390px; height: 330px;
+  pointer-events: none;
+}
+
+/* ── BOTTOM HUD ── */
+#hud-bottom {
+  position: absolute; bottom: 0; left: 0; right: 0;
+  height: 442px;
+  background: linear-gradient(0deg, rgba(10,0,20,0.98) 0%, rgba(10,0,20,0.7) 100%);
+  border-top: 1px solid rgba(255,0,60,0.3);
+  z-index: 30;
+  padding: 12px 14px 130px;
+  display: flex; flex-direction: column; gap: 8px;
+}
+
+.hud-row {
+  display: flex; justify-content: space-between; align-items: center;
+}
+
+.hud-stat {
+  display: flex; flex-direction: column; gap: 1px;
+}
+.hud-stat-label {
+  font-size: 8px; color: #660022; letter-spacing: 3px;
+}
+.hud-stat-value {
+  font-size: 20px; font-weight: 900; color: #ff4466;
+  font-variant-numeric: tabular-nums;
+  filter: drop-shadow(0 0 6px rgba(255,34,68,0.7));
+}
+.hud-stat-unit {
+  font-size: 10px; color: #994455;
+}
+
+.hud-stat.good .hud-stat-value { color: #00d4ff; filter: drop-shadow(0 0 6px rgba(0,212,255,0.7)); }
+.hud-stat.warning .hud-stat-value { color: #ff8800; filter: drop-shadow(0 0 6px rgba(255,136,0,0.7)); }
+.hud-stat.danger .hud-stat-value { color: #ff2244; filter: drop-shadow(0 0 8px rgba(255,34,68,0.9)); }
+
+/* Occupancy bar */
+#occ-bar-wrap {
+  display: flex; flex-direction: column; gap: 3px;
+}
+#occ-bar-label {
+  font-size: 8px; color: #660022; letter-spacing: 3px;
+  display: flex; justify-content: space-between;
+}
+#occ-bar-bg {
+  width: 100%; height: 12px;
+  background: rgba(255,0,60,0.1);
+  border: 1px solid rgba(255,0,60,0.3);
+  border-radius: 2px;
+  position: relative; overflow: hidden;
+}
+#occ-bar-fill {
+  height: 100%; border-radius: 1px;
+  background: linear-gradient(90deg, #0044ff, #0088ff 30%, #ff8800 70%, #ff2244);
+  transition: width 0.3s ease;
+  position: relative;
+}
+#occ-bar-fill::after {
+  content: '';
+  position: absolute; right: 0; top: -3px;
+  width: 2px; height: 18px;
+  background: #fff;
+  filter: drop-shadow(0 0 4px #fff);
+}
+#occ-bar-100 {
+  position: absolute; left: 75%; top: -4px;
+  width: 1px; height: 20px;
+  background: rgba(255,255,255,0.5);
+}
+#occ-bar-100::after {
+  content: '100%'; position: absolute; top: -12px; left: -12px;
+  font-size: 7px; color: rgba(255,255,255,0.5); letter-spacing: 0;
+}
+
+/* Homeless counter */
+#homeless-block {
+  background: rgba(255,0,40,0.08);
+  border: 1px solid rgba(255,0,40,0.25);
+  border-radius: 4px;
+  padding: 8px 12px;
+  display: flex; flex-direction: column; gap: 3px;
+}
+#homeless-label {
+  font-size: 8px; color: #660022; letter-spacing: 3px;
+}
+#homeless-value {
+  font-size: 28px; font-weight: 900; color: #ff2244;
+  font-variant-numeric: tabular-nums;
+  filter: drop-shadow(0 0 10px rgba(255,34,68,0.9));
+  line-height: 1;
+}
+#homeless-unit { font-size: 11px; color: #994455; margin-left: 4px; }
+#homeless-sub { font-size: 10px; color: #664455; letter-spacing: 1px; }
+
+/* Chart */
+#chart-wrap {
+  display: flex; flex-direction: column; gap: 3px;
+  flex: 1;
+}
+#chart-label {
+  font-size: 8px; color: #660022; letter-spacing: 3px;
+  display: flex; justify-content: space-between; align-items: center;
+}
+#chart-legend {
+  display: flex; gap: 10px;
+}
+.legend-item {
+  display: flex; align-items: center; gap: 3px;
+  font-size: 8px; color: #994455;
+}
+.legend-dot {
+  width: 16px; height: 2px; border-radius: 1px;
+}
+#chart-canvas {
+  display: block;
+  width: 362px; height: 155px;
+}
+
+/* Crisis banner */
+#crisis-banner {
+  position: absolute; top: 72px; left: 0; right: 0;
+  height: 0; overflow: hidden;
+  z-index: 35;
+  background: rgba(255,0,40,0.15);
+  border-bottom: 1px solid rgba(255,0,40,0.0);
+  display: flex; align-items: center; justify-content: center;
+  font-size: 11px; font-weight: 900; color: #ff2244;
+  letter-spacing: 4px;
+  transition: height 0.4s, border-color 0.4s;
+}
+#crisis-banner.active {
+  height: 36px;
+  border-bottom-color: rgba(255,0,40,0.5);
+}
+#crisis-banner span {
+  animation: marquee 6s linear infinite;
+}
+@keyframes marquee {
+  0% { transform: translateX(200px); }
+  100% { transform: translateX(-400px); }
+}
+
+/* Red pulse overlay when in crisis */
+#crisis-overlay {
+  position: absolute; inset: 0; z-index: 20; pointer-events: none;
+  border: 0px solid rgba(255,0,40,0);
+  transition: border-width 0.3s, border-color 0.3s;
+}
+#crisis-overlay.active {
+  border-width: 3px;
+  border-color: rgba(255,0,40,0.6);
+  box-shadow: inset 0 0 40px rgba(255,0,40,0.15);
+  animation: crisisPulse 1.2s ease-in-out infinite;
+}
+@keyframes crisisPulse {
+  0%, 100% { box-shadow: inset 0 0 20px rgba(255,0,40,0.1); }
+  50% { box-shadow: inset 0 0 60px rgba(255,0,40,0.35); }
+}
+
+/* ── END MESSAGE ── */
+#end-message {
+  position: absolute; inset: 0; z-index: 60;
+  background: rgba(0,0,0,0);
+  display: flex; flex-direction: column;
+  align-items: center; justify-content: center;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.6s ease;
+}
+#end-message.visible { opacity: 1; }
+
+#em-year {
+  font-size: 52px; font-weight: 900; color: #ff2244;
+  letter-spacing: -2px; line-height: 1;
+  filter: drop-shadow(0 0 20px rgba(255,34,68,0.9));
+  opacity: 0; transform: scale(0.8);
+  transition: opacity 0.5s ease 0.2s, transform 0.5s ease 0.2s;
+}
+#end-message.visible #em-year { opacity: 1; transform: scale(1); }
+
+#em-stats {
+  margin-top: 20px; text-align: center;
+  opacity: 0; transform: translateY(10px);
+  transition: opacity 0.5s ease 0.7s, transform 0.5s ease 0.7s;
+}
+#end-message.visible #em-stats { opacity: 1; transform: translateY(0); }
+
+#em-shortage-label {
+  font-size: 13px; color: #994455; letter-spacing: 2px;
+}
+#em-shortage-num {
+  font-size: 38px; font-weight: 900; color: #ff4466;
+  filter: drop-shadow(0 0 10px rgba(255,34,68,0.8));
+  line-height: 1.1;
+}
+#em-homeless-line {
+  font-size: 14px; color: #cc3355; margin-top: 4px; letter-spacing: 1px;
+}
+
+#em-divider {
+  width: 160px; height: 1px;
+  background: linear-gradient(90deg, transparent, rgba(255,34,68,0.6), transparent);
+  margin: 22px 0;
+  opacity: 0;
+  transition: opacity 0.4s ease 1.2s;
+}
+#end-message.visible #em-divider { opacity: 1; }
+
+#em-final {
+  text-align: center;
+  opacity: 0; transform: translateY(8px);
+  transition: opacity 0.6s ease 1.5s, transform 0.6s ease 1.5s;
+}
+#end-message.visible #em-final { opacity: 1; transform: translateY(0); }
+
+#em-final-line1 {
+  font-size: 18px; font-weight: 900; color: #ffffff;
+  letter-spacing: 3px; line-height: 1.6;
+  filter: drop-shadow(0 0 8px rgba(255,255,255,0.4));
+}
+#em-final-line2 {
+  font-size: 22px; font-weight: 900; color: #ff2244;
+  letter-spacing: 2px;
+  filter: drop-shadow(0 0 12px rgba(255,34,68,0.8));
+}
+#em-final-line3 {
+  font-size: 18px; font-weight: 900; color: #ffffff;
+  letter-spacing: 3px; line-height: 1.6;
+  filter: drop-shadow(0 0 8px rgba(255,255,255,0.4));
+}
+
+/* Prefecture tooltip */
+#pref-tooltip {
+  position: absolute; pointer-events: none;
+  background: rgba(10,0,25,0.95); border: 1px solid rgba(255,0,60,0.5);
+  border-radius: 4px; padding: 4px 8px;
+  font-size: 11px; color: #ff4466; z-index: 40;
+  display: none;
+}
+</style>
+</head>
+<body>
+<div id="app">
+
+  <!-- Top HUD -->
+  <div id="hud-top">
+    <div id="title-block">
+      <div id="main-title">病院ベッド戦争</div>
+      <div id="sub-title">JAPAN MEDICAL BED WAR</div>
+    </div>
+    <div id="year-block">
+      <div id="year-label">YEAR</div>
+      <div id="year-display">2000</div>
+    </div>
+    <div id="alarm-block">
+      <div id="alarm-dot"></div>
+      <div id="alarm-text">CRISIS</div>
+    </div>
+  </div>
+
+  <!-- Crisis Banner -->
+  <div id="crisis-banner"><span>⚠ 医療崩壊 MEDICAL COLLAPSE ⚠ 病床不足 BED SHORTAGE ⚠</span></div>
+
+  <!-- Map Area -->
+  <div id="map-area">
+    <svg id="map-svg"></svg>
+    <canvas id="particle-canvas" width="390" height="330"></canvas>
+  </div>
+
+  <!-- Crisis overlay -->
+  <div id="crisis-overlay"></div>
+
+  <!-- Bottom HUD -->
+  <div id="hud-bottom">
+
+    <!-- Stats row -->
+    <div class="hud-row">
+      <div class="hud-stat good" id="stat-beds">
+        <div class="hud-stat-label">BEDS</div>
+        <div class="hud-stat-value">167.6<span class="hud-stat-unit">万床</span></div>
+      </div>
+      <div class="hud-stat warning" id="stat-demand">
+        <div class="hud-stat-label">DEMAND</div>
+        <div class="hud-stat-value">117<span class="hud-stat-unit">万床</span></div>
+      </div>
+      <div class="hud-stat danger" id="stat-shortage">
+        <div class="hud-stat-label">SHORTAGE</div>
+        <div class="hud-stat-value">0<span class="hud-stat-unit">万床</span></div>
+      </div>
+    </div>
+
+    <!-- Occupancy bar -->
+    <div id="occ-bar-wrap">
+      <div id="occ-bar-label">
+        <span>NATIONAL BED OCCUPANCY</span>
+        <span id="occ-pct">70%</span>
+      </div>
+      <div id="occ-bar-bg">
+        <div id="occ-bar-fill" style="width:52.5%"></div>
+        <div id="occ-bar-100"></div>
+      </div>
+    </div>
+
+    <!-- Homeless elderly -->
+    <div id="homeless-block">
+      <div id="homeless-label">行き場のない高齢者</div>
+      <div id="homeless-value">0<span id="homeless-unit">万人</span></div>
+    </div>
+
+    <!-- Bed supply vs demand chart -->
+    <div id="chart-wrap">
+      <div id="chart-label">
+        <span>BED SUPPLY vs DEMAND</span>
+        <div id="chart-legend">
+          <div class="legend-item"><div class="legend-dot" style="background:#00d4ff"></div>供給</div>
+          <div class="legend-item"><div class="legend-dot" style="background:#ff2244"></div>需要</div>
+        </div>
+      </div>
+      <canvas id="chart-canvas" width="362" height="155"></canvas>
+    </div>
+
+  </div>
+
+  <div id="pref-tooltip"></div>
+
+  <!-- End message overlay -->
+  <div id="end-message">
+    <div id="em-year">2040年</div>
+    <div id="em-stats">
+      <div id="em-shortage-label">病床不足</div>
+      <div id="em-shortage-num"><span id="em-num">15</span>万床</div>
+      <div id="em-homeless-line"><span id="em-homeless-num">225</span>万人が行き場を失う</div>
+    </div>
+    <div id="em-divider"></div>
+    <div id="em-final">
+      <div id="em-final-line1">この危機は</div>
+      <div id="em-final-line2">2025年から</div>
+      <div id="em-final-line3">始まっていた</div>
+    </div>
+  </div>
+</div>
+
+<script src="https://d3js.org/d3.v7.min.js"></script>
+<script src="https://unpkg.com/topojson-client@3/dist/topojson-client.min.js"></script>
+<script>
+// ── PREFECTURE DATA ──
+// id, name, popShare (%), elderlyFactor (rural areas have more elderly)
+const PREFECTURES = [
+  { id: 1,  name: '北海道', popShare: 4.28, elderly: 1.12 },
+  { id: 2,  name: '青森',   popShare: 1.04, elderly: 1.20 },
+  { id: 3,  name: '岩手',   popShare: 1.01, elderly: 1.22 },
+  { id: 4,  name: '宮城',   popShare: 1.88, elderly: 1.05 },
+  { id: 5,  name: '秋田',   popShare: 0.78, elderly: 1.32 },
+  { id: 6,  name: '山形',   popShare: 0.89, elderly: 1.24 },
+  { id: 7,  name: '福島',   popShare: 1.49, elderly: 1.18 },
+  { id: 8,  name: '茨城',   popShare: 2.33, elderly: 1.08 },
+  { id: 9,  name: '栃木',   popShare: 1.56, elderly: 1.10 },
+  { id: 10, name: '群馬',   popShare: 1.56, elderly: 1.12 },
+  { id: 11, name: '埼玉',   popShare: 5.88, elderly: 0.95 },
+  { id: 12, name: '千葉',   popShare: 4.96, elderly: 0.96 },
+  { id: 13, name: '東京',   popShare: 11.12, elderly: 0.88 },
+  { id: 14, name: '神奈川', popShare: 7.42, elderly: 0.90 },
+  { id: 15, name: '新潟',   popShare: 1.80, elderly: 1.22 },
+  { id: 16, name: '富山',   popShare: 0.84, elderly: 1.18 },
+  { id: 17, name: '石川',   popShare: 0.91, elderly: 1.12 },
+  { id: 18, name: '福井',   popShare: 0.63, elderly: 1.16 },
+  { id: 19, name: '山梨',   popShare: 0.65, elderly: 1.18 },
+  { id: 20, name: '長野',   popShare: 1.66, elderly: 1.16 },
+  { id: 21, name: '岐阜',   popShare: 1.58, elderly: 1.14 },
+  { id: 22, name: '静岡',   popShare: 2.98, elderly: 1.08 },
+  { id: 23, name: '愛知',   popShare: 5.89, elderly: 0.92 },
+  { id: 24, name: '三重',   popShare: 1.42, elderly: 1.14 },
+  { id: 25, name: '滋賀',   popShare: 1.13, elderly: 1.00 },
+  { id: 26, name: '京都',   popShare: 2.07, elderly: 1.06 },
+  { id: 27, name: '大阪',   popShare: 7.01, elderly: 0.96 },
+  { id: 28, name: '兵庫',   popShare: 4.35, elderly: 1.02 },
+  { id: 29, name: '奈良',   popShare: 1.07, elderly: 1.14 },
+  { id: 30, name: '和歌山', popShare: 0.76, elderly: 1.24 },
+  { id: 31, name: '鳥取',   popShare: 0.45, elderly: 1.26 },
+  { id: 32, name: '島根',   popShare: 0.55, elderly: 1.30 },
+  { id: 33, name: '岡山',   popShare: 1.52, elderly: 1.12 },
+  { id: 34, name: '広島',   popShare: 2.25, elderly: 1.08 },
+  { id: 35, name: '山口',   popShare: 1.10, elderly: 1.20 },
+  { id: 36, name: '徳島',   popShare: 0.60, elderly: 1.22 },
+  { id: 37, name: '香川',   popShare: 0.77, elderly: 1.16 },
+  { id: 38, name: '愛媛',   popShare: 1.10, elderly: 1.18 },
+  { id: 39, name: '高知',   popShare: 0.58, elderly: 1.28 },
+  { id: 40, name: '福岡',   popShare: 4.05, elderly: 1.00 },
+  { id: 41, name: '佐賀',   popShare: 0.66, elderly: 1.18 },
+  { id: 42, name: '長崎',   popShare: 1.07, elderly: 1.20 },
+  { id: 43, name: '熊本',   popShare: 1.42, elderly: 1.14 },
+  { id: 44, name: '大分',   popShare: 0.91, elderly: 1.18 },
+  { id: 45, name: '宮崎',   popShare: 0.88, elderly: 1.16 },
+  { id: 46, name: '鹿児島', popShare: 1.30, elderly: 1.18 },
+  { id: 47, name: '沖縄',   popShare: 1.15, elderly: 0.88 },
+];
+
+// ── SIMULATION FUNCTIONS ──
+// National beds (万床)
+function getNationalBeds(year) {
+  const key = [[2000,167.6],[2005,163.2],[2010,158.6],[2015,156.5],[2020,148.8],[2025,140],[2030,130],[2040,120]];
+  for (let i = 1; i < key.length; i++) {
+    if (year <= key[i][0]) {
+      const t = (year - key[i-1][0]) / (key[i][0] - key[i-1][0]);
+      return key[i-1][1] + (key[i][1] - key[i-1][1]) * t;
+    }
+  }
+  return key[key.length-1][1];
+}
+
+// Elderly ratio % (65+)
+function getElderlyRatio(year) {
+  const key = [[2000,17.2],[2005,20.1],[2010,23.1],[2015,26.6],[2020,28.9],[2025,30.0],[2030,31.2],[2035,33.4],[2040,35.3]];
+  for (let i = 1; i < key.length; i++) {
+    if (year <= key[i][0]) {
+      const t = (year - key[i-1][0]) / (key[i][0] - key[i-1][0]);
+      return key[i-1][1] + (key[i][1] - key[i-1][1]) * t;
+    }
+  }
+  return key[key.length-1][1];
+}
+
+// Japan total population (万人)
+function getJapanPop(year) {
+  const key = [[2000,12693],[2005,12777],[2010,12806],[2015,12709],[2020,12615],[2025,12400],[2030,11913],[2040,11092]];
+  for (let i = 1; i < key.length; i++) {
+    if (year <= key[i][0]) {
+      const t = (year - key[i-1][0]) / (key[i][0] - key[i-1][0]);
+      return key[i-1][1] + (key[i][1] - key[i-1][1]) * t;
+    }
+  }
+  return key[key.length-1][1];
+}
+
+// National demand (万床) - elderly use 3.5x more beds per capita
+// Calibrated: demand(2000) = 117.3万 (= 167.6万床 × 70% occupancy)
+// Solving: 2183*r*3.5 + 10510*r = 117.3 → r = 0.006462, elderly_r = 0.02262
+function getNationalDemand(year) {
+  const elderlyR = getElderlyRatio(year) / 100;
+  const pop = getJapanPop(year);
+  const elderlyPop = pop * elderlyR;
+  const nonElderlyPop = pop * (1 - elderlyR);
+  const elderlyRate = 0.02262;   // beds per 万人 for elderly
+  const nonElderlyRate = 0.006462; // beds per 万人 for non-elderly (1/3.5 of elderly)
+  return elderlyPop * elderlyRate + nonElderlyPop * nonElderlyRate;
+}
+
+// Prefecture occupancy at given year
+function getPrefOccupancy(pref, year) {
+  const nationalBeds = getNationalBeds(year);
+  const nationalDemand = getNationalDemand(year);
+  const elderlyR = getElderlyRatio(year) / 100;
+
+  // Prefecture beds proportional to population (historical allocation)
+  const prefBeds = nationalBeds * (pref.popShare / 100);
+
+  // Prefecture demand: base demand + elderly stress factor
+  const prefPop = getJapanPop(year) * (pref.popShare / 100);
+  const prefElderly = prefPop * elderlyR * pref.elderly;
+  const prefNonElderly = prefPop * (1 - elderlyR * pref.elderly);
+  const prefDemand = prefElderly * 0.02262 + prefNonElderly * 0.006462;
+
+  return prefDemand / prefBeds;
+}
+
+// ── COLOR HELPERS ──
+function occColor(occ) {
+  if (occ < 0.7) return `hsl(220, 90%, ${20 + occ * 20}%)`;
+  if (occ < 0.85) return `hsl(${220 - (occ - 0.7) * 1000}, 90%, 45%)`;
+  if (occ < 1.0) return `hsl(${(1 - occ) * 267 + 20}, 100%, 50%)`;
+  // Over capacity
+  const over = Math.min((occ - 1.0) / 0.5, 1);
+  return `hsl(${5}, 100%, ${50 + over * 20}%)`;
+}
+
+function occColorRGB(occ) {
+  if (occ < 0.75) {
+    // Navy → bright blue (safe)
+    const t = occ / 0.75;
+    return { r: Math.floor(t*20), g: Math.floor(20 + t*60), b: Math.floor(80 + t*150) };
+  }
+  if (occ < 0.90) {
+    // Blue → yellow (caution)
+    const t = (occ - 0.75) / 0.15;
+    return { r: Math.floor(20 + t*235), g: Math.floor(80 + t*150), b: Math.floor(230 - t*220) };
+  }
+  if (occ < 1.0) {
+    // Yellow → orange-red (warning)
+    const t = (occ - 0.90) / 0.10;
+    return { r: 255, g: Math.floor(230 - t*200), b: Math.floor(10 - t*10) };
+  }
+  // Red (crisis): brighten as overflow grows
+  const t = Math.min((occ - 1.0) / 0.5, 1);
+  return { r: 255, g: Math.floor(30 - t*30), b: 0 };
+}
+
+// ── STATE ──
+let currentYear = 2000;
+let geoFeatures = null;
+let pathGen = null;
+let particles = [];
+let prefCentroids = {};
+let lastTime = null;
+const SIM_SPEED = 2.0; // years per second (2000→2040 in 20s)
+const SIM_END = 2040;
+let simRunning = true;
+
+// ── PARTICLE SYSTEM ──
+const MAX_PARTICLES = 600;
+function spawnParticle(cx, cy) {
+  if (particles.length >= MAX_PARTICLES) return;
+  const brightness = 160 + Math.floor(Math.random() * 60); // light gray 160-220
+  particles.push({
+    x: cx + (Math.random() - 0.5) * 20,
+    y: cy + (Math.random() - 0.5) * 10,
+    vx: (Math.random() - 0.5) * 0.4,
+    vy: (Math.random() - 0.3) * 0.5,  // mostly slight downward drift from start
+    life: 1.0,
+    decay: 0.0015 + Math.random() * 0.002,  // slow fade → linger long
+    size: 1.5 + Math.random() * 2.5,        // larger: 1.5-4px
+    color: `rgb(${brightness},${brightness},${brightness})`,
+  });
+}
+
+function updateParticles(dt) {
+  for (let i = particles.length - 1; i >= 0; i--) {
+    const p = particles[i];
+    p.x += p.vx * dt;
+    p.y += p.vy * dt;
+    p.vy += 0.003 * dt; // slow gravity: gentle crumble
+    p.vx *= 0.998;
+    p.life -= p.decay * dt;
+    if (p.life <= 0 || p.x < -10 || p.x > 400 || p.y > 510) {
+      particles.splice(i, 1);
+    }
+  }
+}
+
+function drawParticles(ctx) {
+  ctx.clearRect(0, 0, 390, 330);
+  for (const p of particles) {
+    const alpha = p.life;
+    ctx.beginPath();
+    ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
+    ctx.fillStyle = p.color.replace('rgb', 'rgba').replace(')', `,${alpha})`);
+    ctx.shadowBlur = 4;
+    ctx.shadowColor = `rgba(200,200,200,${alpha * 0.4})`;
+    ctx.fill();
+  }
+  ctx.shadowBlur = 0;
+}
+
+// ── CHART ──
+const CHART_W = 362, CHART_H = 155;
+const CP = { l: 32, r: 6, t: 8, b: 20 }; // padding
+const YEAR_MIN = 2000, YEAR_MAX = 2040;
+const VAL_MIN = 90, VAL_MAX = 180; // 万床
+
+function cx(year) {
+  return CP.l + (year - YEAR_MIN) / (YEAR_MAX - YEAR_MIN) * (CHART_W - CP.l - CP.r);
+}
+function cy(val) {
+  return CP.t + (1 - (val - VAL_MIN) / (VAL_MAX - VAL_MIN)) * (CHART_H - CP.t - CP.b);
+}
+
+const chartCanvas = document.getElementById('chart-canvas');
+const chartCtx = chartCanvas.getContext('2d');
+
+function drawChart(year) {
+  const ctx = chartCtx;
+  ctx.clearRect(0, 0, CHART_W, CHART_H);
+
+  const innerW = CHART_W - CP.l - CP.r;
+  const innerH = CHART_H - CP.t - CP.b;
+
+  // Background
+  ctx.fillStyle = 'rgba(255,0,40,0.03)';
+  ctx.fillRect(CP.l, CP.t, innerW, innerH);
+
+  // Horizontal grid + Y labels
+  ctx.lineWidth = 0.5;
+  for (let v = 100; v <= 170; v += 20) {
+    const y = cy(v);
+    ctx.strokeStyle = 'rgba(255,0,40,0.15)';
+    ctx.beginPath(); ctx.moveTo(CP.l, y); ctx.lineTo(CHART_W - CP.r, y); ctx.stroke();
+    ctx.fillStyle = 'rgba(150,30,60,0.9)';
+    ctx.font = '7px monospace'; ctx.textAlign = 'right';
+    ctx.fillText(`${v}`, CP.l - 3, y + 2.5);
+  }
+
+  // Vertical grid + X labels
+  for (let yr = 2000; yr <= 2040; yr += 10) {
+    const x = cx(yr);
+    ctx.strokeStyle = 'rgba(255,0,40,0.12)';
+    ctx.beginPath(); ctx.moveTo(x, CP.t); ctx.lineTo(x, CHART_H - CP.b); ctx.stroke();
+    ctx.fillStyle = 'rgba(150,30,60,0.9)';
+    ctx.font = '7px monospace'; ctx.textAlign = 'center';
+    ctx.fillText(`${yr}`, x, CHART_H - CP.b + 12);
+  }
+
+  // Axes
+  ctx.strokeStyle = 'rgba(255,0,40,0.35)';
+  ctx.lineWidth = 1;
+  ctx.beginPath();
+  ctx.moveTo(CP.l, CP.t); ctx.lineTo(CP.l, CHART_H - CP.b);
+  ctx.lineTo(CHART_W - CP.r, CHART_H - CP.b);
+  ctx.stroke();
+
+  // Collect points up to current year
+  const maxYear = Math.min(year, YEAR_MAX);
+  const STEP = 0.25;
+  const supplyPts = [], demandPts = [];
+  for (let y = YEAR_MIN; y <= maxYear + STEP * 0.5; y += STEP) {
+    const yr = Math.min(y, maxYear);
+    supplyPts.push([cx(yr), cy(getNationalBeds(yr))]);
+    demandPts.push([cx(yr), cy(getNationalDemand(yr))]);
+  }
+
+  if (supplyPts.length < 2) return;
+
+  // Fill: column-by-column between curves
+  for (let i = 0; i < supplyPts.length; i++) {
+    const sx = supplyPts[i][0];
+    const sy = supplyPts[i][1]; // higher y = lower value
+    const dy = demandPts[i][1];
+    const isShortage = dy < sy; // demand > supply
+    ctx.fillStyle = isShortage ? 'rgba(255,0,40,0.25)' : 'rgba(0,180,255,0.08)';
+    const top = Math.min(sy, dy);
+    const bot = Math.max(sy, dy);
+    ctx.fillRect(sx - 0.5, top, 1.5, bot - top);
+  }
+
+  // Supply line (cyan)
+  ctx.strokeStyle = '#00d4ff';
+  ctx.lineWidth = 2;
+  ctx.shadowBlur = 4; ctx.shadowColor = 'rgba(0,212,255,0.6)';
+  ctx.beginPath();
+  supplyPts.forEach(([x, y], i) => i === 0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y));
+  ctx.stroke();
+
+  // Demand line (red)
+  ctx.strokeStyle = '#ff2244';
+  ctx.lineWidth = 2;
+  ctx.shadowBlur = 4; ctx.shadowColor = 'rgba(255,34,68,0.6)';
+  ctx.beginPath();
+  demandPts.forEach(([x, y], i) => i === 0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y));
+  ctx.stroke();
+  ctx.shadowBlur = 0;
+
+  // Current year cursor (dashed white)
+  if (year < YEAR_MAX) {
+    const curX = cx(year);
+    ctx.strokeStyle = 'rgba(255,255,255,0.55)';
+    ctx.lineWidth = 1;
+    ctx.setLineDash([3, 3]);
+    ctx.beginPath(); ctx.moveTo(curX, CP.t); ctx.lineTo(curX, CHART_H - CP.b); ctx.stroke();
+    ctx.setLineDash([]);
+    // Dots at current values
+    const sy = cy(getNationalBeds(year));
+    const dy2 = cy(getNationalDemand(year));
+    ctx.fillStyle = '#00d4ff';
+    ctx.beginPath(); ctx.arc(curX, sy, 3, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = '#ff2244';
+    ctx.beginPath(); ctx.arc(curX, dy2, 3, 0, Math.PI * 2); ctx.fill();
+  }
+
+  // Y-axis unit label
+  ctx.fillStyle = 'rgba(150,30,60,0.7)';
+  ctx.font = '7px monospace'; ctx.textAlign = 'left';
+  ctx.fillText('万床', 0, CP.t + 4);
+}
+
+// ── D3 MAP SETUP ──
+const svg = d3.select('#map-svg');
+const pCanvas = document.getElementById('particle-canvas');
+const pCtx = pCanvas.getContext('2d');
+
+// Map from nam_ja → PREFECTURES entry
+const NAME_MAP = {
+  '北海道':'北海道','青森県':'青森','岩手県':'岩手','宮城県':'宮城','秋田県':'秋田',
+  '山形県':'山形','福島県':'福島','茨城県':'茨城','栃木県':'栃木','群馬県':'群馬',
+  '埼玉県':'埼玉','千葉県':'千葉','東京都':'東京','神奈川県':'神奈川','新潟県':'新潟',
+  '富山県':'富山','石川県':'石川','福井県':'福井','山梨県':'山梨','長野県':'長野',
+  '岐阜県':'岐阜','静岡県':'静岡','愛知県':'愛知','三重県':'三重','滋賀県':'滋賀',
+  '京都府':'京都','大阪府':'大阪','兵庫県':'兵庫','奈良県':'奈良','和歌山県':'和歌山',
+  '鳥取県':'鳥取','島根県':'島根','岡山県':'岡山','広島県':'広島','山口県':'山口',
+  '徳島県':'徳島','香川県':'香川','愛媛県':'愛媛','高知県':'高知','福岡県':'福岡',
+  '佐賀県':'佐賀','長崎県':'長崎','熊本県':'熊本','大分県':'大分','宮崎県':'宮崎',
+  '鹿児島県':'鹿児島','沖縄県':'沖縄',
+};
+
+// featureIndex → pref id mapping (built at load time)
+let featurePrefMap = {}; // featureIndex → pref
+let insetPathGen = null; // separate projection for Okinawa inset
+
+const TOPO_URL = 'https://raw.githubusercontent.com/dataofjapan/land/master/japan.topojson';
+
+async function loadMap() {
+  try {
+    const topo = await d3.json(TOPO_URL);
+    const key = Object.keys(topo.objects)[0];
+    geoFeatures = topojson.feature(topo, topo.objects[key]).features;
+    const mesh = topojson.mesh(topo, topo.objects[key], (a, b) => a !== b);
+
+    // Manually fitted to show Hokkaido(45.5°N) → Kagoshima(30.5°N), 330px canvas
+    // scale=870: top ~5px, bottom ~305px, left(Kyushu)~85px, right(E.Hokkaido)~314px
+    const projection = d3.geoMercator()
+      .center([137.75, 38.5])
+      .scale(870)
+      .translate([195, 168]);
+    pathGen = d3.geoPath().projection(projection);
+
+    // Draw base mesh (borders)
+    svg.append('path')
+      .datum(mesh)
+      .attr('d', pathGen)
+      .attr('fill', 'none')
+      .attr('stroke', 'rgba(255,0,60,0.12)')
+      .attr('stroke-width', 0.4);
+
+    // Draw filled prefectures
+    geoFeatures.forEach((feature, i) => {
+      const props = feature.properties || {};
+      const namJa = props.nam_ja || props.NAME_1 || props.name || '';
+      const shortName = NAME_MAP[namJa] || namJa;
+      const pref = PREFECTURES.find(p => p.name === shortName) || PREFECTURES[i % 47];
+      featurePrefMap[i] = pref;
+
+      svg.append('path')
+        .datum(feature)
+        .attr('class', `pref pref-${pref.id}`)
+        .attr('d', pathGen)
+        .attr('fill', occColor(0.7))
+        .attr('stroke', 'rgba(0,0,0,0.7)')
+        .attr('stroke-width', 0.3);
+
+      // Compute centroid
+      const centroid = pathGen.centroid(feature);
+      if (!isNaN(centroid[0])) {
+        prefCentroids[pref.id] = { x: centroid[0], y: centroid[1] };
+      }
+    });
+
+    // ── Okinawa inset (bottom-right) ──
+    const INSET = { x: 308, y: 262, w: 76, h: 62 };
+    const okinawaFeature = geoFeatures.find((f, i) => featurePrefMap[i]?.name === '沖縄');
+    if (okinawaFeature) {
+      const okinawaCollection = { type: 'FeatureCollection', features: [okinawaFeature] };
+      const insetProj = d3.geoMercator()
+        .fitExtent([[INSET.x + 3, INSET.y + 3], [INSET.x + INSET.w - 3, INSET.y + INSET.h - 14]], okinawaCollection);
+      insetPathGen = d3.geoPath().projection(insetProj);
+
+      // Inset background box
+      svg.append('rect')
+        .attr('x', INSET.x).attr('y', INSET.y)
+        .attr('width', INSET.w).attr('height', INSET.h)
+        .attr('fill', 'rgba(8,0,18,0.88)')
+        .attr('stroke', 'rgba(255,0,60,0.35)')
+        .attr('stroke-width', 0.8)
+        .attr('rx', 2);
+
+      // Okinawa path
+      svg.append('path')
+        .datum(okinawaFeature)
+        .attr('class', 'pref pref-47-inset')
+        .attr('d', insetPathGen)
+        .attr('fill', occColor(0.7))
+        .attr('stroke', 'rgba(0,0,0,0.6)')
+        .attr('stroke-width', 0.3);
+
+      // Label
+      svg.append('text')
+        .attr('x', INSET.x + INSET.w / 2).attr('y', INSET.y + INSET.h - 3)
+        .attr('text-anchor', 'middle')
+        .attr('fill', 'rgba(150,30,60,0.9)')
+        .attr('font-size', '8px')
+        .attr('font-family', 'sans-serif')
+        .attr('letter-spacing', '2')
+        .text('沖 縄');
+    }
+
+    // Start simulation
+    requestAnimationFrame(frame);
+  } catch (e) {
+    console.error('Map load failed:', e);
+    // Fallback: draw placeholder
+    drawFallback();
+    requestAnimationFrame(frame);
+  }
+}
+
+function drawFallback() {
+  // Simple placeholder if TopoJSON fails
+  svg.append('text')
+    .attr('x', 195).attr('y', 250)
+    .attr('text-anchor', 'middle')
+    .attr('fill', '#ff2244').attr('font-size', '14px')
+    .text('日本地図読み込み中...');
+
+  // Assign approximate centroids for fallback
+  PREFECTURES.forEach((p, i) => {
+    const col = i % 8;
+    const row = Math.floor(i / 8);
+    prefCentroids[p.id] = { x: 30 + col * 45, y: 50 + row * 80 };
+  });
+}
+
+// ── UPDATE MAP COLORS ──
+function updateMapColors(year) {
+  if (!geoFeatures) return;
+
+  geoFeatures.forEach((feature, i) => {
+    const pref = featurePrefMap[i] || PREFECTURES[i % 47];
+    const occ = getPrefOccupancy(pref, year);
+
+    const { r, g, b } = occColorRGB(occ);
+    const glow = occ > 1.0 ? `;filter:drop-shadow(0 0 ${Math.min((occ-1)*20, 12)}px rgb(${r},${g},${b}))` : '';
+
+    svg.select(`.pref-${pref.id}`)
+      .attr('fill', `rgb(${r},${g},${b})`)
+      .attr('style', occ > 1.0 ? `filter:drop-shadow(0 0 ${Math.min((occ-1)*12, 8)}px rgb(255,0,30))` : '');
+  });
+
+  // Update Okinawa inset color
+  if (insetPathGen) {
+    const okinawaPref = PREFECTURES.find(p => p.name === '沖縄');
+    const occ = getPrefOccupancy(okinawaPref, year);
+    const { r, g, b } = occColorRGB(occ);
+    svg.select('.pref-47-inset')
+      .attr('fill', `rgb(${r},${g},${b})`)
+      .attr('style', occ > 1.0 ? `filter:drop-shadow(0 0 ${Math.min((occ-1)*12, 8)}px rgb(255,0,30))` : '');
+  }
+}
+
+// ── UPDATE HUD ──
+function updateHUD(year) {
+  const beds = getNationalBeds(year);
+  const demand = getNationalDemand(year);
+  const occ = demand / beds;
+  const shortage = Math.max(0, demand - beds);
+  const elderlyR = getElderlyRatio(year) / 100;
+  const pop = getJapanPop(year);
+  const elderlyPop = pop * elderlyR;
+  const homeless = Math.max(0, shortage * 15); // beds → people (rough ratio)
+
+  document.getElementById('year-display').textContent = Math.floor(year);
+
+  document.getElementById('stat-beds').querySelector('.hud-stat-value').innerHTML =
+    `${beds.toFixed(1)}<span class="hud-stat-unit">万床</span>`;
+  document.getElementById('stat-demand').querySelector('.hud-stat-value').innerHTML =
+    `${demand.toFixed(1)}<span class="hud-stat-unit">万床</span>`;
+
+  const shortageEl = document.getElementById('stat-shortage');
+  shortageEl.querySelector('.hud-stat-value').innerHTML =
+    `${shortage.toFixed(1)}<span class="hud-stat-unit">万床</span>`;
+  shortageEl.className = 'hud-stat ' + (shortage > 0 ? 'danger' : 'good');
+
+  const occPct = Math.round(occ * 100);
+  document.getElementById('occ-pct').textContent = `${occPct}%`;
+  // Scale: 100% occupancy = 75% bar width (marker position); 133% occ = full bar (clipped by overflow:hidden)
+  document.getElementById('occ-bar-fill').style.width = `${occ * 75}%`;
+
+  document.getElementById('homeless-value').innerHTML =
+    `${homeless.toFixed(0)}<span id="homeless-unit">万人</span>`;
+
+  // Demand stat color
+  const demandEl = document.getElementById('stat-demand');
+  demandEl.className = 'hud-stat ' + (occ > 1 ? 'danger' : occ > 0.85 ? 'warning' : 'good');
+
+  // Crisis banner & overlay
+  const banner = document.getElementById('crisis-banner');
+  const overlay = document.getElementById('crisis-overlay');
+  if (occ > 1.0) {
+    banner.classList.add('active');
+    overlay.classList.add('active');
+  } else {
+    banner.classList.remove('active');
+    overlay.classList.remove('active');
+  }
+}
+
+// ── SPAWN OVERFLOW PARTICLES ──
+function spawnOverflow(year) {
+  PREFECTURES.forEach(pref => {
+    const occ = getPrefOccupancy(pref, year);
+    if (occ > 1.0) {
+      const over = occ - 1.0;
+      const count = Math.floor(over * 8);
+      const c = prefCentroids[pref.id];
+      if (!c) return;
+      for (let i = 0; i < count; i++) {
+        if (Math.random() < 0.05) spawnParticle(c.x, c.y);
+      }
+    }
+  });
+}
+
+// ── END MESSAGE ──
+function showEndMessage() {
+  const shortage = Math.max(0, getNationalDemand(2040) - getNationalBeds(2040));
+  const homeless = shortage * 15;
+  document.getElementById('em-num').textContent = shortage.toFixed(1);
+  document.getElementById('em-homeless-num').textContent = Math.round(homeless);
+  const el = document.getElementById('end-message');
+  el.style.background = 'rgba(0,0,0,0.88)';
+  el.classList.add('visible');
+}
+
+function hideEndMessage() {
+  const el = document.getElementById('end-message');
+  el.classList.remove('visible');
+  setTimeout(() => { el.style.background = 'rgba(0,0,0,0)'; }, 600);
+}
+
+// ── MAIN LOOP ──
+function frame(ts) {
+  if (!lastTime) lastTime = ts;
+  const dt = Math.min(ts - lastTime, 100);
+  lastTime = ts;
+
+  if (simRunning) {
+    currentYear += (dt / 1000) * SIM_SPEED;
+    if (currentYear >= SIM_END) {
+      currentYear = SIM_END;
+      simRunning = false;
+      showEndMessage();
+      // Restart after 5s (3s message + 1s fade out + 1s buffer)
+      setTimeout(() => { hideEndMessage(); }, 4000);
+      setTimeout(() => { currentYear = 2000; simRunning = true; lastTime = null; particles = []; }, 5000);
+    }
+  }
+
+  updateMapColors(currentYear);
+  updateHUD(currentYear);
+  drawChart(currentYear);
+  spawnOverflow(currentYear);
+  updateParticles(dt);
+  drawParticles(pCtx);
+
+  requestAnimationFrame(frame);
+}
+
+// ── BUILD PREFECTURE DOTS ──
+function buildPrefDots() {
+  const grid = document.getElementById('pref-grid');
+  PREFECTURES.forEach(pref => {
+    const dot = document.createElement('div');
+    dot.className = 'pref-dot';
+    dot.title = pref.name;
+    grid.appendChild(dot);
+  });
+}
+
+loadMap();
+</script>
+</body>
+</html>

@@ -1,0 +1,328 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>医療ベッド戦争 - 2025年問題</title>
+<style>
+* { margin: 0; padding: 0; box-sizing: border-box; }
+
+body {
+  background: #000;
+  width: 100vw; height: 100vh;
+  overflow: hidden;
+  font-family: 'Arial Black', 'Helvetica Neue', sans-serif;
+  display: flex; align-items: center; justify-content: center;
+}
+
+#app {
+  width: 390px; height: 844px;
+  position: relative;
+  overflow: hidden;
+  background: linear-gradient(-45deg, #0a0015, #15001f, #080012, #0a0015);
+  background-size: 400% 400%;
+  animation: gradientMove 8s ease infinite;
+}
+
+@keyframes gradientMove {
+  0%, 100% { background-position: 0% 50%; }
+  50% { background-position: 100% 50%; }
+}
+
+#app::before {
+  content: '';
+  position: absolute; inset: 0; z-index: 5; pointer-events: none;
+  background: repeating-linear-gradient(
+    180deg,
+    rgba(255,255,255,0.01) 0px, rgba(255,255,255,0.01) 1px,
+    transparent 1px, transparent 4px
+  );
+}
+
+#bg-canvas { position: absolute; inset: 0; z-index: 1; }
+
+#content {
+  position: absolute; inset: 0; z-index: 10;
+  display: flex; flex-direction: column;
+  align-items: center; padding: 0 24px;
+  padding-top: 52px;
+}
+
+/* Title */
+#title-wrap {
+  text-align: center; margin-bottom: 6px;
+  opacity: 0;
+  animation: fadeIn 0.6s ease 0.1s forwards;
+}
+@keyframes fadeIn {
+  from { opacity: 0; transform: translateY(-10px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+@keyframes fadeSlide {
+  from { opacity: 0; transform: translateY(10px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+#eyecatch { font-size: 11px; color: #660022; letter-spacing: 5px; margin-bottom: 4px; }
+#main-title {
+  font-size: 32px; font-weight: 900; color: #ff2244;
+  letter-spacing: 2px; line-height: 1.1; text-align: center;
+  filter: drop-shadow(0 0 16px rgba(255,34,68,0.8));
+}
+#sub-title { font-size: 13px; color: #cc3355; letter-spacing: 1px; margin-top: 4px; }
+
+.divider {
+  width: 80%; height: 1px;
+  background: linear-gradient(90deg, transparent, rgba(255,34,68,0.6), transparent);
+  margin: 10px 0;
+  opacity: 0;
+  animation: fadeIn 0.4s ease 0.8s forwards;
+}
+
+/* Map diagram */
+#diagram {
+  width: 342px; height: 155px;
+  position: relative;
+  opacity: 0;
+  animation: fadeSlide 0.6s ease 1.0s forwards;
+}
+#map-svg {
+  position: absolute; top: 0; left: 0;
+  width: 342px; height: 155px;
+}
+
+/* Description */
+#desc {
+  font-size: 14px; color: #cc8899; line-height: 1.6;
+  text-align: center; letter-spacing: 0.5px;
+  opacity: 0;
+  animation: fadeSlide 0.5s ease 1.3s forwards;
+  margin-top: 6px; margin-bottom: 10px;
+}
+
+/* Prompt box */
+#prompt-box {
+  width: 100%;
+  background: rgba(255,0,40,0.06);
+  border: 1px solid rgba(255,0,40,0.25);
+  border-radius: 6px;
+  padding: 10px 14px;
+  opacity: 0;
+  animation: fadeSlide 0.5s ease 2.0s forwards;
+}
+#prompt-heading {
+  font-size: 9px; color: #ff4466; letter-spacing: 4px;
+  margin-bottom: 8px;
+}
+
+.prompt-line {
+  font-size: 11px; color: #ff6680;
+  display: flex; align-items: flex-start; gap: 6px;
+  margin-bottom: 6px; overflow: hidden;
+}
+.prompt-arrow { color: #ff2244; flex-shrink: 0; }
+.prompt-text {
+  overflow: hidden; white-space: nowrap;
+  display: inline-block;
+}
+.p1 { animation: typing 1.0s steps(30, end) 3.0s forwards; width: 0; }
+.p2 { animation: typing 0.9s steps(28, end) 4.1s forwards; width: 0; }
+.p3 { animation: typing 0.9s steps(26, end) 5.1s forwards; width: 0; }
+
+@keyframes typing {
+  from { width: 0; }
+  to { width: 100%; }
+}
+
+#source {
+  font-size: 9px; color: #886677;
+  text-align: right; margin-top: 8px;
+  opacity: 0;
+  animation: fadeIn 0.4s ease 6.0s forwards;
+}
+</style>
+</head>
+<body>
+<div id="app">
+  <canvas id="bg-canvas" width="390" height="844"></canvas>
+
+  <div id="content">
+
+    <div id="title-wrap">
+      <div id="eyecatch">2025年問題</div>
+      <div id="main-title">日本<br>病院ベッド<br>戦争</div>
+      <div id="sub-title">MEDICAL BED CRISIS SIMULATION</div>
+    </div>
+
+    <div class="divider"></div>
+
+    <!-- Japan map diagram -->
+    <div id="diagram">
+      <svg id="map-svg"></svg>
+    </div>
+
+    <div id="desc">
+      高齢者急増による病院ベッド不足を<br>日本地図でリアルタイム可視化
+    </div>
+
+    <div id="prompt-box">
+      <div id="prompt-heading">プロンプト(要約)</div>
+      <div class="prompt-line">
+        <span class="prompt-arrow">▶</span>
+        <span class="prompt-text p1">病床数・高齢化率を2000〜2040年で時系列シミュレート</span>
+      </div>
+      <div class="prompt-line">
+        <span class="prompt-arrow">▶</span>
+        <span class="prompt-text p2">都道府県ごとの占有率で地図を青→赤に染める</span>
+      </div>
+      <div class="prompt-line">
+        <span class="prompt-arrow">▶</span>
+        <span class="prompt-text p3">溢れた高齢者を粒子として可視化するHUD付き</span>
+      </div>
+      <div id="source">
+        Data: 厚生労働省 病床数統計 / 国立社会保障・人口問題研究所 将来推計人口
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<script src="https://d3js.org/d3.v7.min.js"></script>
+<script src="https://unpkg.com/topojson-client@3/dist/topojson-client.min.js"></script>
+<script>
+// ── Background particles ──
+const bgCanvas = document.getElementById('bg-canvas');
+const bgCtx = bgCanvas.getContext('2d');
+const pts = Array.from({length: 40}, () => ({
+  x: Math.random() * 390, y: Math.random() * 844,
+  vx: (Math.random() - 0.5) * 0.3, vy: -0.2 - Math.random() * 0.4,
+  r: 0.8 + Math.random() * 1.8, life: Math.random(),
+  hue: Math.random() < 0.5 ? 5 : 220,
+}));
+function drawBg() {
+  bgCtx.clearRect(0, 0, 390, 844);
+  for (const p of pts) {
+    p.x += p.vx; p.y += p.vy; p.life -= 0.003;
+    if (p.life <= 0 || p.y < -10) {
+      p.x = Math.random() * 390; p.y = 860; p.life = 0.5 + Math.random() * 0.5;
+    }
+    bgCtx.beginPath();
+    bgCtx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+    bgCtx.fillStyle = `hsla(${p.hue}, 100%, 65%, ${p.life * 0.4})`;
+    bgCtx.fill();
+  }
+  requestAnimationFrame(drawBg);
+}
+drawBg();
+
+// ── Prefecture color map (by name, based on elderly stress factor) ──
+// Higher elderly ratio → more red; urban/young → yellow
+const PREF_COLOR = {
+  '北海道':'#ff6600','青森':'#ff3300','岩手':'#ff3300','宮城':'#ff8800',
+  '秋田':'#ff1100','山形':'#ff3300','福島':'#ff5500','茨城':'#ff9900',
+  '栃木':'#ff9900','群馬':'#ff8800','埼玉':'#ffcc00','千葉':'#ffcc00',
+  '東京':'#ffdd00','神奈川':'#ffcc00','新潟':'#ff4400','富山':'#ff5500',
+  '石川':'#ff6600','福井':'#ff5500','山梨':'#ff5500','長野':'#ff5500',
+  '岐阜':'#ff6600','静岡':'#ff8800','愛知':'#ffcc00','三重':'#ff6600',
+  '滋賀':'#ff9900','京都':'#ff8800','大阪':'#ffbb00','兵庫':'#ff9900',
+  '奈良':'#ff6600','和歌山':'#ff3300','鳥取':'#ff2200','島根':'#ff1100',
+  '岡山':'#ff6600','広島':'#ff7700','山口':'#ff4400','徳島':'#ff3300',
+  '香川':'#ff5500','愛媛':'#ff4400','高知':'#ff2200','福岡':'#ff9900',
+  '佐賀':'#ff5500','長崎':'#ff4400','熊本':'#ff6600','大分':'#ff5500',
+  '宮崎':'#ff5500','鹿児島':'#ff4400','沖縄':'#ffdd00',
+};
+
+const NAME_MAP = {
+  '北海道':'北海道','青森県':'青森','岩手県':'岩手','宮城県':'宮城','秋田県':'秋田',
+  '山形県':'山形','福島県':'福島','茨城県':'茨城','栃木県':'栃木','群馬県':'群馬',
+  '埼玉県':'埼玉','千葉県':'千葉','東京都':'東京','神奈川県':'神奈川','新潟県':'新潟',
+  '富山県':'富山','石川県':'石川','福井県':'福井','山梨県':'山梨','長野県':'長野',
+  '岐阜県':'岐阜','静岡県':'静岡','愛知県':'愛知','三重県':'三重','滋賀県':'滋賀',
+  '京都府':'京都','大阪府':'大阪','兵庫県':'兵庫','奈良県':'奈良','和歌山県':'和歌山',
+  '鳥取県':'鳥取','島根県':'島根','岡山県':'岡山','広島県':'広島','山口県':'山口',
+  '徳島県':'徳島','香川県':'香川','愛媛県':'愛媛','高知県':'高知','福岡県':'福岡',
+  '佐賀県':'佐賀','長崎県':'長崎','熊本県':'熊本','大分県':'大分','宮崎県':'宮崎',
+  '鹿児島県':'鹿児島','沖縄県':'沖縄',
+};
+
+// ── Load Japan map ──
+const svg = d3.select('#map-svg');
+const TOPO_URL = 'https://raw.githubusercontent.com/dataofjapan/land/master/japan.topojson';
+
+d3.json(TOPO_URL).then(topo => {
+  const key = Object.keys(topo.objects)[0];
+  const features = topojson.feature(topo, topo.objects[key]).features;
+  const mesh = topojson.mesh(topo, topo.objects[key], (a, b) => a !== b);
+
+  // Scaled-down version of index.html projection (330px→155px ratio)
+  const projection = d3.geoMercator()
+    .center([137.75, 38.5])
+    .scale(408)
+    .translate([171, 79]);
+  const pathGen = d3.geoPath().projection(projection);
+
+  // Border mesh
+  svg.append('path')
+    .datum(mesh)
+    .attr('d', pathGen)
+    .attr('fill', 'none')
+    .attr('stroke', 'rgba(0,0,0,0.5)')
+    .attr('stroke-width', 0.3);
+
+  // Filled prefectures
+  features.forEach((feature, i) => {
+    const props = feature.properties || {};
+    const namJa = props.nam_ja || props.NAME_1 || props.name || '';
+    const shortName = NAME_MAP[namJa] || namJa;
+    const color = PREF_COLOR[shortName] || '#ff6600';
+
+    svg.append('path')
+      .datum(feature)
+      .attr('d', pathGen)
+      .attr('fill', color)
+      .attr('stroke', 'rgba(0,0,0,0.6)')
+      .attr('stroke-width', 0.2)
+      .style('filter', color === '#ff1100' || color === '#ff2200'
+        ? 'drop-shadow(0 0 3px rgba(255,0,0,0.6))' : 'none');
+  });
+
+  // Okinawa inset (bottom-right of diagram)
+  const okinawaFeature = features.find((f) => {
+    const n = NAME_MAP[f.properties?.nam_ja || ''];
+    return n === '沖縄';
+  });
+  if (okinawaFeature) {
+    const INSET = { x: 288, y: 91, w: 50, h: 40 };
+    const insetProj = d3.geoMercator()
+      .fitExtent([[INSET.x+2, INSET.y+2], [INSET.x+INSET.w-2, INSET.y+INSET.h-10]], okinawaFeature);
+    const insetPath = d3.geoPath().projection(insetProj);
+
+    svg.append('rect')
+      .attr('x', INSET.x).attr('y', INSET.y)
+      .attr('width', INSET.w).attr('height', INSET.h)
+      .attr('fill', 'rgba(8,0,18,0.88)')
+      .attr('stroke', 'rgba(255,120,0,0.4)')
+      .attr('stroke-width', 0.6).attr('rx', 1);
+
+    svg.append('path')
+      .datum(okinawaFeature)
+      .attr('d', insetPath)
+      .attr('fill', PREF_COLOR['沖縄'])
+      .attr('stroke', 'rgba(0,0,0,0.5)')
+      .attr('stroke-width', 0.2);
+
+    svg.append('text')
+      .attr('x', INSET.x + INSET.w / 2).attr('y', INSET.y + INSET.h - 2)
+      .attr('text-anchor', 'middle')
+      .attr('fill', 'rgba(200,100,50,0.9)')
+      .attr('font-size', '6px').attr('font-family', 'sans-serif')
+      .text('沖 縄');
+  }
+}).catch(() => {
+  svg.append('text').attr('x', 171).attr('y', 78)
+    .attr('text-anchor', 'middle').attr('fill', '#ff4466')
+    .attr('font-size', '12px').text('地図読み込み中...');
+});
+</script>
+</body>
+</html>
